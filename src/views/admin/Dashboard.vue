@@ -1,4 +1,81 @@
 <script setup>
+
+    import { onMounted, watch } from 'vue';
+    import { Chart, Legend } from 'chart.js/auto';
+    import { useDashboardStore } from '@/stores/dashboard';
+    import { useTicketStore } from '@/stores/ticket';
+    import { storeToRefs } from 'pinia';
+    import feather from 'feather-icons'
+    import { capitalize } from 'lodash';
+    import { DateTime } from 'luxon';
+
+    const dashboardStore = useDashboardStore()
+    const {statistic} = storeToRefs(dashboardStore)
+    const { fetchStatistics } = dashboardStore
+    
+    
+    const ticketStore = useTicketStore()
+    const { tickets } = storeToRefs(ticketStore)
+    const { fetchTickets } = ticketStore
+
+    const toggleTicketMenu = (ticket) => {
+        ticket.showMenu = !ticket.showMenu
+    }
+
+    let chart = null 
+
+    watch(statistic, () => {
+        if (statistic.value && chart){
+            chart.data.dataset[0].data = [
+                statistic.value.status_distribution?.open,
+                statistic.value.status_distribution?.onprogress,
+                statistic.value.status_distribution?.resolved,
+                statistic.value.status_distribution?.rejected,
+            ]
+            chart.update()
+        }
+    },{ deep: true})
+
+    onMounted(async () => {
+        await fetchTickets()
+        await fetchStatistics()
+
+        const statusCtx = document.getElementById('statusChart')?.getContext('2d')
+
+        if (statusCtx && statistic.value) {
+            chart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['open','onprogress','resolved','rejected'],
+                    datasets: [{
+                        data: [
+                            statistic.value.status_distribution?.open,
+                            statistic.value.status_distribution?.onprogress,
+                            statistic.value.status_distribution?.resolved,
+                            statistic.value.status_distribution?.rejected,
+                        ],
+
+                        backgroundColor:[
+                            '#3B82F6',
+                            '#F59E0B',
+                            '#10B981',
+                            '#EF4444'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins0: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    cutout: '70%'
+                }
+            })
+        }
+        feather.replace()
+    })
 // TODO: Import necessary dependencies
 // Hint: You'll need to import from vue, chart.js/auto, pinia, feather-icons, lodash, and luxon
 
